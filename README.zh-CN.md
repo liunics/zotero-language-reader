@@ -44,10 +44,10 @@ extensions.zotero.language-reader.nativeLanguages
 ```sh
 node --check bootstrap.js
 node --check prefs.js
-node tests/test.js
-python3 build.py
+node .github/tests/test.js
+python3 .github/scripts/build.py
 # 可选：使用 Zotero 11.0.0 原生源码做模拟平台集成测试
-# node tests/test-native.js /path/to/fileHandlers.js
+# node .github/tests/test-native.js /path/to/fileHandlers.js
 ```
 
 ## 自动发布

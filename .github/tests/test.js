@@ -22,7 +22,7 @@ const path = require("node:path");
         launchFile: p => calls.push(["external", p]), debug() {}, logError() {}
     };
     const context = vm.createContext({ Zotero });
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "../bootstrap.js"), "utf8"), context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../../bootstrap.js"), "utf8"), context);
     context.startup();
     const wrapped = target.open;
     context.startup();

@@ -38,10 +38,10 @@ Requires Python 3 for building and Node.js for development tests only.
 ```sh
 node --check bootstrap.js
 node --check prefs.js
-node tests/test.js
-python3 build.py
+node .github/tests/test.js
+python3 .github/scripts/build.py
 # Optional integration-style test against original Zotero 11.0.0 source:
-# node tests/test-native.js /path/to/fileHandlers.js
+# node .github/tests/test-native.js /path/to/fileHandlers.js
 ```
 
 The build creates the versioned XPI in the parent directory and checks the archive and required manifest fields.

@@ -45,7 +45,7 @@ jobs:
         run: |
           node --check bootstrap.js
           node --check prefs.js
-          node tests/test.js
+          node .github/tests/test.js
       - name: Build and verify XPI
         id: package
         shell: bash
@@ -60,7 +60,7 @@ jobs:
             echo "Release tag and manifest version differ" >&2
             exit 1
           fi
-          python3 build.py
+          python3 .github/scripts/build.py
           name="zotero-language-reader-$version.xpi"
           mkdir -p release-assets
           cp "../$name" "release-assets/$name"

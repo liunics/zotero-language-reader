@@ -9,7 +9,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 from zipfile import ZipFile, ZIP_DEFLATED
 
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parents[2]
 
 def validate_manifest(manifest):
     if manifest.get("manifest_version") != 2 or not manifest.get("name"):

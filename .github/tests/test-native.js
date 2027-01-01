@@ -1,5 +1,5 @@
 /* Integration-style test with actual upstream Zotero FileHandlers source
- * and mocked platform APIs. Usage: node tests/test-native.js /path/to/fileHandlers.js
+ * and mocked platform APIs. Usage: node .github/tests/test-native.js /path/to/fileHandlers.js
  */
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -28,7 +28,7 @@ const vm = require("node:vm");
     Zotero.FileHandlers._getSystemHandler = () => sys;
     Zotero.FileHandlers.canLaunch = () => true;
     const original = Zotero.FileHandlers.open;
-    vm.runInContext(fs.readFileSync(path.join(__dirname, "../bootstrap.js"), "utf8"), context);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, "../../bootstrap.js"), "utf8"), context);
     context.startup();
     const item = {id:1, parentItemID:2, libraryID:1, attachmentReaderType:"pdf",
         attachmentContentType:"application/pdf", isPDFAttachment:() => true,
