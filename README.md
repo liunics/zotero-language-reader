@@ -48,7 +48,7 @@ The build creates the versioned XPI in the parent directory and checks the archi
 
 ## Compatibility and limitations
 
-Target Zotero 7–11. The language-routing tests and integration-style tests with Zotero 11.0.0 source and mocked Windows launch APIs have passed. Actual installation and operation in the Zotero desktop application have not been verified in this environment. The plugin wraps `FileHandlers.open` after Zotero's file synchronization and missing-file handling; it restores native behavior on disable. Other plugins modifying the same function may conflict.
+Target Zotero 7–11. The language-routing tests and integration-style tests with Zotero 11.0.0 source and mocked Windows launch APIs have passed. Installation and operation have been tested successfully by the project maintainer in the Zotero 11 desktop application. Other supported major versions have not yet been verified in the desktop application. The plugin wraps `FileHandlers.open` after Zotero's file synchronization and missing-file handling; it restores native behavior on disable. Other plugins modifying the same function may conflict.
 
 The manifest contains a reserved `.invalid` update URL because Zotero requires the field; this private build has no online update feed. Install new XPI versions manually. No global security preferences need to be changed.
 

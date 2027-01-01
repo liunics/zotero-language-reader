@@ -50,7 +50,7 @@ python3 build.py
 # node tests/test-native.js /path/to/fileHandlers.js
 ```
 
-目标 Zotero 7–11。已通过分流模拟测试与 Zotero 11.0.0 官方 FileHandlers 源码、模拟 Windows 启动接口的组合测试。尚未在实际 Zotero 桌面端完成安装和操作测试。
+目标 Zotero 7–11。已通过分流模拟测试与 Zotero 11.0.0 官方 FileHandlers 源码、模拟 Windows 启动接口的组合测试。已由项目维护者在 Zotero 11 桌面端完成安装与操作测试并通过。其他目标主版本尚未进行桌面端实测。
 
 禁用后恢复原生函数；其他改写 FileHandlers.open 的插件可能发生冲突。插件不会重设原生 PDF 阅读器配置。XPI 清单包含 Zotero 安装器要求的更新地址，使用保留 .invalid 域名占位，不提供在线自动更新；请手动安装新版本。无需删除 Zotero 数据或关闭安全检查。
 
