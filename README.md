@@ -67,7 +67,7 @@ The GitHub Actions workflow runs the tests and builds the XPI on changes to `mai
 
 ## Compatibility and limitations
 
-Target Zotero 7–11. Versions 2.0.0 and 2.1.0 have been tested successfully by the project maintainer in the Zotero 11 desktop application, including the new Alt + double-click mode in 2.1.0. Version 2.1.0 also passes unit and integration-style tests using Zotero 11.0.0's native pane and file-handler methods with mocked Windows launch APIs. Other target major versions have not yet been verified in the desktop application. The plugin wraps `FileHandlers.open` after Zotero's file synchronization and missing-file handling, and wraps `ZoteroPane.viewAttachment` to carry the temporary mouse intent. It restores its own wrappers on disable. Other plugins modifying the same functions may conflict.
+Versions 2.0.0 and 2.1.0 have been tested successfully by the project maintainer in the Zotero 11 desktop application, including the new Alt + double-click mode in 2.1.0. Version 2.1.0 also passes unit and integration-style tests using Zotero 11.0.0's native pane and file-handler methods with mocked Windows launch APIs. The plugin wraps `FileHandlers.open` after Zotero's file synchronization and missing-file handling, and wraps `ZoteroPane.viewAttachment` to carry the temporary mouse intent. It restores its own wrappers on disable. Other plugins modifying the same functions may conflict.
 
 The manifest contains a reserved `.invalid` update URL because Zotero requires the field; the plugin has no online update feed. Install new XPI versions manually. No global security preferences need to be changed.
 
@@ -77,6 +77,5 @@ The manifest contains a reserved `.invalid` update URL because Zotero requires t
 - [Zotero 11 general preferences source](https://github.com/zotero/zotero/blob/11.0.0/chrome/content/zotero/preferences/preferences_general.js)
 - [Zotero 11 FileHandlers source](https://github.com/zotero/zotero/blob/11.0.0/chrome/content/zotero/xpcom/fileHandlers.js)
 - [Zotero 11 manifest validation patch](https://github.com/zotero/zotero/blob/11.0.0/app/scripts/fetch_xulrunner#L245-L263)
-- [Zotero 7 developer documentation](https://www.zotero.org/support/dev/zotero_7_for_developers)
 
 Independently implemented; Open PDF is not a required dependency.
