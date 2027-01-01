@@ -67,11 +67,11 @@ python3 .github/scripts/build.py
 
 ## 自动发布
 
-GitHub Actions 会在 `main` 分支更新时执行测试并打包 XPI。发布新版本时，更新 `manifest.json`，提交修改并推送对应的 `vMAJOR.MINOR.PATCH` 标签。工作流验证标签与清单版本一致，发布 XPI 和 SHA-256 校验文件；不会覆盖已有 Release。也可以手动运行工作流，选择已存在的版本标签。
+GitHub Actions 会在 `main` 分支更新时执行测试并打包 XPI。发布新版本时，更新 `manifest.json`，提交修改并推送对应的 `vMAJOR.MINOR.PATCH` 标签。也可以将提交消息精确设置为 `Release vMAJOR.MINOR.PATCH` 并推送到 `main`，工作流会在通过测试的提交上创建对应标签并发布；普通提交不会触发发布。工作流验证标签与清单版本一致，发布 XPI 和 SHA-256 校验文件；不会覆盖已有 Release。也可以手动运行工作流，选择已存在的版本标签。
 
 ## 兼容性与限制
 
-目标 Zotero 7–11。2.0.0 已由项目维护者在 Zotero 11 桌面端测试通过。2.1.0 通过单元测试及 Zotero 11.0.0 原生文献和附件打开函数、模拟 Windows 启动接口的集成测试；新增 Alt 模式尚未在实际桌面端验证。其他目标主版本尚未进行桌面端实测。
+目标 Zotero 7–11。2.0.0 和 2.1.0 均已由项目维护者在 Zotero 11 桌面端测试通过，包括 2.1.0 新增的 Alt + 双击模式。2.1.0 同时通过单元测试及 Zotero 11.0.0 原生文献和附件打开函数、模拟 Windows 启动接口的集成测试。其他目标主版本尚未进行桌面端实测。
 
 禁用后恢复插件自身的原生函数包装；其他改写 FileHandlers.open 或 ZoteroPane.viewAttachment 的插件可能发生冲突。插件不会重设原生 PDF 阅读器配置。XPI 清单包含 Zotero 安装器要求的更新地址，使用保留 .invalid 域名占位，不提供在线自动更新；请手动安装新版本。无需删除 Zotero 数据或关闭安全检查。
 
