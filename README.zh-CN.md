@@ -4,7 +4,7 @@
 
 ## 安装与使用
 
-1. 下载对应版本的 XPI 文件，在 Zotero → 工具 → 插件中选择从文件安装插件。
+1. 从 [Releases](https://github.com/liunics/zotero-language-reader/releases/latest) 下载对应版本的 XPI 文件，在 Zotero → 工具 → 插件中选择从文件安装插件。
 2. 在 Zotero → 设置 → 常规 → 语言中设置界面语言，也可以维持“自动”。
 3. 在 Zotero → 设置 → 常规 → 打开 PDF 使用中选择外部应用（如 Microsoft Edge、Acrobat 或 SumatraPDF）。
 4. 双击文献或 PDF 附件。
@@ -49,6 +49,12 @@ python3 build.py
 # 可选：使用 Zotero 11.0.0 原生源码做模拟平台集成测试
 # node tests/test-native.js /path/to/fileHandlers.js
 ```
+
+## 自动发布
+
+GitHub Actions 会在 `main` 分支更新时执行测试并打包 XPI。发布新版本时，更新 `manifest.json`，提交修改并推送对应的 `vMAJOR.MINOR.PATCH` 标签。工作流验证标签与清单版本一致，发布 XPI 和 SHA-256 校验文件；不会覆盖已有 Release。也可以手动运行工作流，选择已存在的版本标签。
+
+## 兼容性与限制
 
 目标 Zotero 7–11。已通过分流模拟测试与 Zotero 11.0.0 官方 FileHandlers 源码、模拟 Windows 启动接口的组合测试。已由项目维护者在 Zotero 11 桌面端完成安装与操作测试并通过。其他目标主版本尚未进行桌面端实测。
 

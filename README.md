@@ -6,7 +6,7 @@ Automatically choose between Zotero's built-in PDF reader and the external PDF r
 
 ## Install and use
 
-1. Download the XPI for this version and install it from **Tools → Plugins → Install Plugin From File** in Zotero.
+1. Download the XPI from [Releases](https://github.com/liunics/zotero-language-reader/releases/latest) and install it from **Tools → Plugins → Install Plugin From File** in Zotero.
 2. In **Settings → General → Language**, choose your preferred UI language (or leave it automatic).
 3. In **Settings → General → Open PDFs using**, choose your preferred external PDF application, such as Edge, Acrobat, or SumatraPDF.
 4. Double-click a PDF attachment or its parent item.
@@ -46,11 +46,15 @@ python3 build.py
 
 The build creates the versioned XPI in the parent directory and checks the archive and required manifest fields.
 
+## Automated releases
+
+The GitHub Actions workflow runs the tests and builds the XPI on changes to `main`. To release a new version, update `manifest.json`, commit the changes, and push a matching `vMAJOR.MINOR.PATCH` tag. The workflow checks the tag against the manifest and publishes the XPI and its SHA-256 checksum. An existing release is left unchanged. The workflow can also be run manually for an existing version tag.
+
 ## Compatibility and limitations
 
 Target Zotero 7–11. The language-routing tests and integration-style tests with Zotero 11.0.0 source and mocked Windows launch APIs have passed. Installation and operation have been tested successfully by the project maintainer in the Zotero 11 desktop application. Other supported major versions have not yet been verified in the desktop application. The plugin wraps `FileHandlers.open` after Zotero's file synchronization and missing-file handling; it restores native behavior on disable. Other plugins modifying the same function may conflict.
 
-The manifest contains a reserved `.invalid` update URL because Zotero requires the field; this private build has no online update feed. Install new XPI versions manually. No global security preferences need to be changed.
+The manifest contains a reserved `.invalid` update URL because Zotero requires the field; the plugin has no online update feed. Install new XPI versions manually. No global security preferences need to be changed.
 
 ## References
 
