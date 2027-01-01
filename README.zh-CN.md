@@ -1,6 +1,6 @@
-# Language Reader for Zotero 2.0.0
+# Language Reader for Zotero 2.1.0
 
-根据文献语言与用户熟悉的语言自动切换内置、外部 PDF 阅读器，无第三方依赖，不设置独立 GUI。
+根据文献语言与用户熟悉的语言自动切换内置、外部 PDF 阅读器，也可选择手动 Alt + 双击模式。无第三方依赖，不设置独立 GUI。
 
 ## 安装与使用
 
@@ -16,6 +16,21 @@
 | 空白、不识别、多语言含义不明确、独立 PDF 无父条目 | Zotero 内置阅读器 |
 
 如果 Zotero 的 PDF 阅读器仍选为 Zotero 内置，则所有 PDF 均在内部打开。不会修改 Windows 全局 PDF 默认应用；显式选择系统默认阅读器或 Zotero 原生打开机制回退时，可使用系统阅读器。
+
+## 可选：Alt + 双击手动分流模式
+
+在 Zotero → 设置 → 高级 → 配置编辑器中搜索布尔配置：
+
+```text
+extensions.zotero.language-reader.altToExternal
+```
+
+| 配置值 | 普通打开 PDF | Alt + 左键双击文献或 PDF 附件 |
+| --- | --- | --- |
+| false（默认） | 自动语言分流 | 自动语言分流 |
+| true | Zotero 内置 | Zotero 中配置的外部 PDF 阅读器 |
+
+启用手动模式后，不再读取文献语言或 nativeLanguages 来判断打开方式。请先在 Zotero 常规设置中选好外部阅读器；若仍设置为 Zotero 内置，Alt + 双击也会在内部打开。配置实时生效，无需重启。仅作用于 PDF，不重设原生 PDF 阅读器配置或系统文件关联，不影响其他组合修饰键或键盘操作。
 
 ## 可选：手动指定熟悉的语言
 
@@ -47,7 +62,7 @@ node --check prefs.js
 node .github/tests/test.js
 python3 .github/scripts/build.py
 # 可选：使用 Zotero 11.0.0 原生源码做模拟平台集成测试
-# node .github/tests/test-native.js /path/to/fileHandlers.js
+# node .github/tests/test-native.js /path/to/fileHandlers.js /path/to/zoteroPane.js
 ```
 
 ## 自动发布
@@ -56,8 +71,8 @@ GitHub Actions 会在 `main` 分支更新时执行测试并打包 XPI。发布�
 
 ## 兼容性与限制
 
-目标 Zotero 7–11。已通过分流模拟测试与 Zotero 11.0.0 官方 FileHandlers 源码、模拟 Windows 启动接口的组合测试。已由项目维护者在 Zotero 11 桌面端完成安装与操作测试并通过。其他目标主版本尚未进行桌面端实测。
+目标 Zotero 7–11。2.0.0 已由项目维护者在 Zotero 11 桌面端测试通过。2.1.0 通过单元测试及 Zotero 11.0.0 原生文献和附件打开函数、模拟 Windows 启动接口的集成测试；新增 Alt 模式尚未在实际桌面端验证。其他目标主版本尚未进行桌面端实测。
 
-禁用后恢复原生函数；其他改写 FileHandlers.open 的插件可能发生冲突。插件不会重设原生 PDF 阅读器配置。XPI 清单包含 Zotero 安装器要求的更新地址，使用保留 .invalid 域名占位，不提供在线自动更新；请手动安装新版本。无需删除 Zotero 数据或关闭安全检查。
+禁用后恢复插件自身的原生函数包装；其他改写 FileHandlers.open 或 ZoteroPane.viewAttachment 的插件可能发生冲突。插件不会重设原生 PDF 阅读器配置。XPI 清单包含 Zotero 安装器要求的更新地址，使用保留 .invalid 域名占位，不提供在线自动更新；请手动安装新版本。无需删除 Zotero 数据或关闭安全检查。
 
 参考资料、英文说明见 [README.md](README.md)。

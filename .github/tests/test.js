@@ -7,13 +7,14 @@ const path = require("node:path");
     let calls = [], language = "zh-CN", filePath = "C:/资料/论文 A.pdf";
     let safe = true, executable = false, directory = false, metadataError = false;
     let handler = "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe";
-    let nativeLanguages = "";
+    let nativeLanguages = "", altToExternal = false, metadataReads = 0;
     const item = { id: 42, libraryID: 1, parentItemID: 90,
         isPDFAttachment: () => true, getFilePathAsync: async () => filePath };
     const original = async (...args) => { calls.push(["original", handler, ...args]); return "native"; };
     const target = { open: original, canLaunch: () => safe };
     const Zotero = {
-        FileHandlers: target, locale: "zh-CN", Prefs: {get: key => { if(key === "language-reader.nativeLanguages") return nativeLanguages; assert.equal(key, "fileHandler.pdf"); return handler; }}, Items: { getAsync: async () => {
+        FileHandlers: target, locale: "zh-CN", Prefs: {get: key => { if(key === "language-reader.nativeLanguages") return nativeLanguages; if(key === "language-reader.altToExternal") return altToExternal; assert.equal(key, "fileHandler.pdf"); return handler; }}, Items: { getAsync: async () => {
+            metadataReads++;
             if (metadataError) throw Error("metadata unavailable");
             return { getField: field => { assert.equal(field, "language"); return language; } };
         }},
@@ -21,6 +22,13 @@ const path = require("node:path");
         File: { pathToFile: () => ({ isDirectory: () => directory, isExecutable: () => executable }) },
         launchFile: p => calls.push(["external", p]), debug() {}, logError() {}
     };
+    const paneOpen = async function (ids, event, noLocate, extra) {
+        await Promise.resolve(); // Native viewAttachment passes the location after awaits.
+        if (ids === -1) return false; // missing file, no FileHandlers call
+        return target.open(item, { location: extra?.location, openInWindow: !!event?.shiftKey });
+    };
+    const window = { ZoteroPane: { viewAttachment: paneOpen }};
+    Zotero.getMainWindows = () => [window];
     const context = vm.createContext({ Zotero });
     vm.runInContext(fs.readFileSync(path.join(__dirname, "../../bootstrap.js"), "utf8"), context);
     context.startup();
@@ -95,10 +103,42 @@ const path = require("node:path");
     safe=true; executable=true; assert.equal(await target.open(item), false); executable=false;
     directory=true; assert.equal(await target.open(item), false); directory=false;
     delete target.canLaunch; calls=[]; assert.equal(await target.open(item), "native"); assert.equal(calls[0][0], "original");
+    // Two modes, with mouse intent attached only to the exact invocation.
+    const pane = window.ZoteroPane;
+    const plain = {type:"dblclick",button:0,altKey:false};
+    const alt = {...plain,altKey:true};
+    const loc = {pageIndex:3};
+    language="zh"; calls=[]; await pane.viewAttachment(42,alt,false); assert.equal(calls[0][0],"reader");
+    language="en"; calls=[]; await pane.viewAttachment(42,plain,false); assert.equal(calls[0][0],"original");
+    altToExternal=true; const before=metadataReads;
+    for (language of ["zh","en","und",null]) {
+        calls=[]; await pane.viewAttachment(42,plain,false); assert.equal(calls[0][0],"reader");
+        calls=[]; await pane.viewAttachment(42,alt,false,{location:loc});
+        assert.equal(calls[0][0],"original"); assert.equal(calls[0][3].location,loc);
+    }
+    assert.equal(metadataReads,before);
+    // The actual mouse gesture matters: keydown, single click and combined modifiers
+    // remain internal, as do direct attachment calls without an intent.
+    for (const event of [{...alt,type:"click"}, {...alt,type:"keydown"}, {...alt,button:1}, {...alt,ctrlKey:true}, {...alt,metaKey:true}, {...alt,shiftKey:true}, null]) {
+        calls=[]; await pane.viewAttachment(42,event,false); assert.equal(calls[0][0],"reader");
+    }
+    calls=[]; await pane.viewAttachment(-1,alt,false);
+    await target.open(item); assert.equal(calls.length,1); assert.equal(calls[0][0],"reader");
+    calls=[]; await Promise.all([pane.viewAttachment(42,alt,false),pane.viewAttachment(42,plain,false)]);
+    assert.deepEqual(calls.map(c=>c[0]).sort(),["original","reader"]);
+    calls=[]; executable=true; assert.equal(await pane.viewAttachment(42,alt,false),false);
+    assert.equal(calls.length,0); executable=false;
+    const second = {ZoteroPane:{viewAttachment:paneOpen}};
+    context.onMainWindowLoad({window:second});
+    calls=[]; await second.ZoteroPane.viewAttachment(42,alt,false); assert.equal(calls[0][0],"original");
+    context.onMainWindowUnload({window:second}); assert.equal(second.ZoteroPane.viewAttachment,paneOpen);
+    altToExternal=false; language="en"; calls=[];
+    await pane.viewAttachment(42,plain,false); assert.equal(calls[0][0],"original");
     context.shutdown(); assert.equal(target.open, original);
+    assert.equal(pane.viewAttachment,paneOpen);
     context.startup(); const inner=target.open; const outer=(...args)=>inner.apply(target,args);
     target.open=outer; context.shutdown(); assert.equal(target.open, outer);
     assert.equal(await target.open(item), "native");
     Zotero.FileHandlers=null; context.startup(); context.shutdown();
-    console.log("PASS: locale-based routing, standard and named languages, unknowns, multi-language override and live changes, configured PDF viewer delegation, standalone PDFs, non-PDF delegation, missing file, metadata failure, launch safety, lifecycle.");
+    console.log("PASS: auto language routing; manual Alt + double-click mode with no metadata reads; isolated concurrent intent; location preservation; lifecycle and launch safety.");
 })().catch(err => { console.error(err); process.exit(1); });

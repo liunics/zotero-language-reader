@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Language Reader for Zotero",
-  "version": "2.0.0",
-  "description": "Automatically route PDFs by document language and user language preferences.",
+  "version": "2.1.0",
+  "description": "Route PDFs by language or optionally open externally with Alt + double-click.",
   "applications": {
     "zotero": {
       "id": "language-reader@local.zotero",

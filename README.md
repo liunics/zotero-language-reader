@@ -1,6 +1,6 @@
-# Language Reader for Zotero 2.0.0
+# Language Reader for Zotero 2.1.0
 
-Automatically choose between Zotero's built-in PDF reader and the external PDF reader configured in Zotero, based on document language and your preferred languages. No additional dependencies or setup page.
+Automatically choose between Zotero's built-in PDF reader and the external PDF reader configured in Zotero, based on document language and your preferred languages, or optionally switch to manual Alt + double-click mode. No additional dependencies or setup page.
 
 [简体中文说明](README.zh-CN.md)
 
@@ -18,6 +18,21 @@ Automatically choose between Zotero's built-in PDF reader and the external PDF r
 | Empty, unrecognized, ambiguous multilingual field, or standalone PDF | Zotero built-in |
 
 If the configured PDF reader is Zotero itself, all PDFs open internally. No system file associations are changed. Explicitly choosing the system viewer in Zotero, or a native launcher fallback, can use the system viewer.
+
+## Optional manual Alt + double-click mode
+
+Open Zotero's **Settings → Advanced → Config Editor** and find the Boolean preference:
+
+```text
+extensions.zotero.language-reader.altToExternal
+```
+
+| Value | Normal PDF open | Alt + left double-click on a library item or PDF attachment |
+| --- | --- | --- |
+| `false` (default) | Automatic language routing | Automatic language routing |
+| `true` | Zotero built-in | Zotero's configured external PDF reader |
+
+In manual mode the language field and `nativeLanguages` preference are not read for PDF routing. Choose a custom external PDF reader in Zotero first; if Zotero is still selected, Alt + double-click opens internally as well. The mode can be changed without restarting. It applies to PDFs only and does not change the external reader preference or system file associations. Alt-only with a left double-click is recognized; other modifiers and keyboard shortcuts remain unchanged.
 
 ## Optional override (no dedicated settings pane)
 
@@ -41,7 +56,7 @@ node --check prefs.js
 node .github/tests/test.js
 python3 .github/scripts/build.py
 # Optional integration-style test against original Zotero 11.0.0 source:
-# node .github/tests/test-native.js /path/to/fileHandlers.js
+# node .github/tests/test-native.js /path/to/fileHandlers.js /path/to/zoteroPane.js
 ```
 
 The build creates the versioned XPI in the parent directory and checks the archive and required manifest fields.
@@ -52,7 +67,7 @@ The GitHub Actions workflow runs the tests and builds the XPI on changes to `mai
 
 ## Compatibility and limitations
 
-Target Zotero 7–11. The language-routing tests and integration-style tests with Zotero 11.0.0 source and mocked Windows launch APIs have passed. Installation and operation have been tested successfully by the project maintainer in the Zotero 11 desktop application. Other supported major versions have not yet been verified in the desktop application. The plugin wraps `FileHandlers.open` after Zotero's file synchronization and missing-file handling; it restores native behavior on disable. Other plugins modifying the same function may conflict.
+Target Zotero 7–11. Version 2.0.0 was tested successfully by the project maintainer in the Zotero 11 desktop application. Version 2.1.0 passes unit and integration-style tests using Zotero 11.0.0's native pane and file-handler methods with mocked Windows launch APIs; the new Alt mode has not yet been verified in a real desktop session. Other target major versions have not yet been verified in the desktop application. The plugin wraps `FileHandlers.open` after Zotero's file synchronization and missing-file handling, and wraps `ZoteroPane.viewAttachment` to carry the temporary mouse intent. It restores its own wrappers on disable. Other plugins modifying the same functions may conflict.
 
 The manifest contains a reserved `.invalid` update URL because Zotero requires the field; the plugin has no online update feed. Install new XPI versions manually. No global security preferences need to be changed.
 

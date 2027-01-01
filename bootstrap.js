@@ -50,6 +50,7 @@ const chineseVarieties = new Set(["cmn", "yue", "wuu", "nan", "hak", "gan", "hsn
 const nonLanguageCodes = new Set(["und", "mul", "mis", "zxx"]);
 const languageNames = new Intl.DisplayNames(["en"], {type: "language", fallback: "none"});
 const nativePref = "language-reader.nativeLanguages";
+const altPref = "language-reader.altToExternal";
 
 function normalizeLanguage(value) {
     if (typeof value !== "string") return null;
@@ -83,6 +84,54 @@ function debug(message) {
     Zotero.debug("[Language Reader] " + message);
 }
 
+function manualMode() {
+    return Zotero.Prefs.get(altPref) === true;
+}
+
+// Zotero's native viewAttachment carries extraData.location to FileHandlers.open.
+// Tag only this invocation with a private, weakly held marker; do not track a
+// global keyboard state or bypass Zotero's sync, missing-file, or MIME checks.
+function attachPane(state, window) {
+    const pane = window?.ZoteroPane_Local || window?.ZoteroPane;
+    if (!pane || typeof pane.viewAttachment !== "function" || state.panes.has(pane)) return;
+    const original = pane.viewAttachment;
+    const wrapper = function (itemIDs, event, noLocateOnMissing, extraData) {
+        if (!state.active || !manualMode() || event?.altKey !== true
+            || event.type !== "dblclick" || event.button !== 0
+            || event.ctrlKey || event.metaKey || event.shiftKey) {
+            return original.apply(this, arguments);
+        }
+        const location = extraData?.location;
+        const marker = { ...location };
+        state.intents.set(marker, { location });
+        let result;
+        try {
+            result = original.call(this, itemIDs, event, noLocateOnMissing, { ...extraData, location: marker });
+        } catch (error) {
+            state.intents.delete(marker);
+            throw error;
+        }
+        return Promise.resolve(result).finally(() => state.intents.delete(marker));
+    };
+    pane.viewAttachment = wrapper;
+    state.panes.set(pane, { original, wrapper });
+}
+
+function detachPane(state, pane) {
+    const entry = state.panes.get(pane);
+    if (!entry) return;
+    if (pane.viewAttachment === entry.wrapper) pane.viewAttachment = entry.original;
+    state.panes.delete(pane);
+}
+
+function onMainWindowLoad({ window }) {
+    if (patch?.active) attachPane(patch, window);
+}
+
+function onMainWindowUnload({ window }) {
+    if (patch) detachPane(patch, window?.ZoteroPane_Local || window?.ZoteroPane);
+}
+
 function startup() {
     if (patch) return;
     const target = Zotero.FileHandlers;
@@ -90,19 +139,35 @@ function startup() {
         debug("Unsupported FileHandlers API; no changes made.");
         return;
     }
-    const state = { target, original: target.open, active: true, wrapper: null };
+    const state = { target, original: target.open, active: true, wrapper: null,
+        panes: new Map(), intents: new WeakMap() };
     state.wrapper = async function (item, params) {
-        const original = () => state.original.apply(this, arguments);
+        const intent = params?.location ? state.intents.get(params.location) : undefined;
+        if (intent) params = { ...params, location: intent.location };
+        const args = intent ? [item, params, ...Array.prototype.slice.call(arguments, 2)] : arguments;
+        const original = () => state.original.apply(this, args);
         if (!state.active || !item?.isPDFAttachment?.()) return original();
 
-        let documentLanguage = null;
-        try {
-            const parent = item.parentItemID
-                ? await Zotero.Items.getAsync(item.parentItemID) : null;
-            documentLanguage = normalizeLanguage(parent?.getField("language"));
-        } catch (error) {
-            Zotero.logError(error);
-            // Unreadable metadata is treated as unknown, and stays internal.
+        // Manual mode bypasses language metadata entirely. A marked Alt +
+        // double-click uses Zotero's configured external viewer; otherwise internal.
+        let useInternal = !intent;
+        if (!manualMode()) {
+            let documentLanguage = null;
+            try {
+                const parent = item.parentItemID
+                    ? await Zotero.Items.getAsync(item.parentItemID) : null;
+                documentLanguage = normalizeLanguage(parent?.getField("language"));
+            } catch (error) {
+                Zotero.logError(error);
+            }
+            let nativeLanguages;
+            try {
+                nativeLanguages = getNativeLanguages();
+            } catch (error) {
+                Zotero.logError(error);
+                nativeLanguages = new Set();
+            }
+            useInternal = !documentLanguage || !nativeLanguages.size || nativeLanguages.has(documentLanguage);
         }
         if (!state.active) return original();
 
@@ -110,15 +175,7 @@ function startup() {
         if (!state.active) return original();
         if (!path) return original();
 
-        let nativeLanguages;
-        try {
-            nativeLanguages = getNativeLanguages();
-        } catch (error) {
-            Zotero.logError(error);
-            nativeLanguages = new Set();
-        }
-        // Unknown document or user language is conservative: open internally.
-        if (!documentLanguage || !nativeLanguages.size || nativeLanguages.has(documentLanguage)) {
+        if (useInternal) {
             // Keep Zotero's page location and tab/window behavior.
             const openInWindow = params?.openInWindow ?? false;
             await Zotero.Reader.open(item.id, params?.location, {
@@ -154,12 +211,14 @@ function startup() {
     };
     target.open = state.wrapper;
     patch = state;
+    for (const window of Zotero.getMainWindows?.() || []) attachPane(state, window);
     debug("Enabled.");
 }
 
 function shutdown() {
     if (!patch) return;
     patch.active = false;
+    for (const pane of patch.panes.keys()) detachPane(patch, pane);
     // If another plugin wrapped our function, don't destroy its wrapper.
     if (patch.target.open === patch.wrapper) patch.target.open = patch.original;
     patch = null;
