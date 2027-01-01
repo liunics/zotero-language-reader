@@ -1,0 +1,14 @@
+{
+  "manifest_version": 2,
+  "name": "Language Reader for Zotero",
+  "version": "2.0.0",
+  "description": "Automatically route PDFs by document language and user language preferences.",
+  "applications": {
+    "zotero": {
+      "id": "language-reader@local.zotero",
+      "strict_min_version": "7.0",
+      "strict_max_version": "11.*",
+      "update_url": "https://language-reader.invalid/updates.json"
+    }
+  }
+}

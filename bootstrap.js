@@ -1,0 +1,170 @@
+/* Language Reader for Zotero — independent implementation, no dependencies. */
+"use strict";
+
+var patch = null;
+
+// Use the runtime's BCP 47 canonicalization and CLDR language names.
+// Catalogue spellings that aren't BCP 47 tags are handled by a small alias map.
+const aliases = new Map(Object.entries({
+    "chinese": "zh", "mandarin": "zh", "mandarin chinese": "zh",
+    "simplified chinese": "zh", "traditional chinese": "zh",
+    "chinese (simplified)": "zh", "chinese (traditional)": "zh",
+    "chinese (china)": "zh", "chinese (taiwan)": "zh", "chinese (hong kong)": "zh",
+    "中文": "zh", "汉语": "zh", "漢語": "zh", "华语": "zh", "華語": "zh",
+    "简体中文": "zh", "簡體中文": "zh", "繁体中文": "zh", "繁體中文": "zh",
+    "中文(简体)": "zh", "中文(簡體)": "zh", "中文(繁体)": "zh", "中文(繁體)": "zh",
+    "简体": "zh", "簡體": "zh", "繁体": "zh", "繁體": "zh",
+    "cantonese": "zh", "粤语": "zh", "粵語": "zh",
+    "english": "en", "英语": "en", "英語": "en", "英文": "en",
+    "english (us)": "en", "english (uk)": "en",
+    "japanese": "ja", "日本語": "ja", "日语": "ja", "日語": "ja",
+    "korean": "ko", "한국어": "ko", "朝鮮語": "ko", "韩语": "ko", "韓語": "ko",
+    "german": "de", "deutsch": "de", "德语": "de", "德語": "de",
+    "french": "fr", "français": "fr", "法语": "fr", "法語": "fr",
+    "spanish": "es", "español": "es", "西班牙语": "es", "西班牙語": "es",
+    "portuguese": "pt", "português": "pt",
+    "italian": "it", "italiano": "it",
+    "russian": "ru", "русский": "ru", "俄语": "ru", "俄語": "ru",
+    "arabic": "ar", "العربية": "ar",
+    "hindi": "hi", "हिन्दी": "hi", "हिंदी": "hi",
+    "dutch": "nl", "nederlands": "nl",
+    "polish": "pl", "polski": "pl",
+    "turkish": "tr", "türkçe": "tr",
+    "ukrainian": "uk", "українська": "uk",
+    "persian": "fa", "farsi": "fa", "فارسی": "fa",
+    "hebrew": "he", "עברית": "he",
+    "greek": "el", "ελληνικά": "el",
+    "vietnamese": "vi", "tiếng việt": "vi",
+    "thai": "th", "ไทย": "th",
+    "indonesian": "id", "bahasa indonesia": "id",
+    "swedish": "sv", "svenska": "sv",
+    "danish": "da", "dansk": "da",
+    "finnish": "fi", "suomi": "fi",
+    "norwegian": "no", "norsk": "no",
+    "czech": "cs", "čeština": "cs",
+    "romanian": "ro", "română": "ro",
+    "hungarian": "hu", "magyar": "hu",
+    "bengali": "bn", "বাংলা": "bn"
+}));
+const chineseVarieties = new Set(["cmn", "yue", "wuu", "nan", "hak", "gan", "hsn"]);
+const nonLanguageCodes = new Set(["und", "mul", "mis", "zxx"]);
+const languageNames = new Intl.DisplayNames(["en"], {type: "language", fallback: "none"});
+const nativePref = "language-reader.nativeLanguages";
+
+function normalizeLanguage(value) {
+    if (typeof value !== "string") return null;
+    let code = value.normalize("NFKC").trim().toLowerCase()
+        .replace(/\s+/g, " ").replace(/_/g, "-");
+    if (!code) return null;
+    code = aliases.get(code) ?? aliases.get(code.replace(/\s+\(/g, "(")) ?? code;
+    try {
+        const base = new Intl.Locale(code).language;
+        if (!base || nonLanguageCodes.has(base)) return null;
+        if (chineseVarieties.has(base)) return "zh";
+        // Intl.Locale alone accepts some syntactically valid but unassigned tags.
+        // DisplayNames with fallback:none rejects those unknown to the runtime.
+        return languageNames.of(base) ? base : null;
+    } catch (_) {
+        return null;
+    }
+}
+
+function getNativeLanguages() {
+    const override = Zotero.Prefs.get(nativePref);
+    const configured = typeof override === "string"
+        ? override.normalize("NFKC").split(/[,;、]/).map(normalizeLanguage).filter(Boolean)
+        : [];
+    if (configured.length) return new Set(configured);
+    const locale = normalizeLanguage(Zotero.locale);
+    return new Set(locale ? [locale] : []);
+}
+
+function debug(message) {
+    Zotero.debug("[Language Reader] " + message);
+}
+
+function startup() {
+    if (patch) return;
+    const target = Zotero.FileHandlers;
+    if (!target || typeof target.open !== "function") {
+        debug("Unsupported FileHandlers API; no changes made.");
+        return;
+    }
+    const state = { target, original: target.open, active: true, wrapper: null };
+    state.wrapper = async function (item, params) {
+        const original = () => state.original.apply(this, arguments);
+        if (!state.active || !item?.isPDFAttachment?.()) return original();
+
+        let documentLanguage = null;
+        try {
+            const parent = item.parentItemID
+                ? await Zotero.Items.getAsync(item.parentItemID) : null;
+            documentLanguage = normalizeLanguage(parent?.getField("language"));
+        } catch (error) {
+            Zotero.logError(error);
+            // Unreadable metadata is treated as unknown, and stays internal.
+        }
+        if (!state.active) return original();
+
+        const path = await item.getFilePathAsync();
+        if (!state.active) return original();
+        if (!path) return original();
+
+        let nativeLanguages;
+        try {
+            nativeLanguages = getNativeLanguages();
+        } catch (error) {
+            Zotero.logError(error);
+            nativeLanguages = new Set();
+        }
+        // Unknown document or user language is conservative: open internally.
+        if (!documentLanguage || !nativeLanguages.size || nativeLanguages.has(documentLanguage)) {
+            // Keep Zotero's page location and tab/window behavior.
+            const openInWindow = params?.openInWindow ?? false;
+            await Zotero.Reader.open(item.id, params?.location, {
+                openInWindow,
+                allowDuplicate: openInWindow,
+                window: params?.window
+            });
+        } else {
+            // Let Zotero's own fileHandler.pdf preference choose the application.
+            // With "Zotero" selected, the native behavior remains internal.
+            // Choosing a custom app (or explicitly choosing system default)
+            // uses Zotero's native external-launch and page handling.
+            const handler = Zotero.Prefs.get("fileHandler.pdf");
+            if (handler) {
+                const file = Zotero.File.pathToFile(path);
+                if (file.isDirectory() || file.isExecutable()) {
+                    debug("Refused to launch a directory or executable.");
+                    return false;
+                }
+                if (params?.fromLink &&
+                    typeof state.target.canLaunch === "function" &&
+                    !state.target.canLaunch(path, {
+                        libraryID: item.libraryID,
+                        fromLink: true,
+                        window: params?.window
+                    })) return false;
+            } else {
+                debug("No external PDF viewer selected; using Zotero's current PDF preference.");
+            }
+            return original();
+        }
+        return true;
+    };
+    target.open = state.wrapper;
+    patch = state;
+    debug("Enabled.");
+}
+
+function shutdown() {
+    if (!patch) return;
+    patch.active = false;
+    // If another plugin wrapped our function, don't destroy its wrapper.
+    if (patch.target.open === patch.wrapper) patch.target.open = patch.original;
+    patch = null;
+    debug("Disabled.");
+}
+
+function install() {}
+function uninstall() { shutdown(); }
