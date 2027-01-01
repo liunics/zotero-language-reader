@@ -73,6 +73,13 @@ jobs:
             echo "Release tag and manifest version differ" >&2
             exit 1
           fi
+          if [[ -n "$RELEASE_TAG" ]]; then
+            notes=".github/release-notes/$RELEASE_TAG.md"
+            if [[ -s "$notes" ]]; then
+              mkdir -p release-assets
+              cp "$notes" release-assets/release-notes.md
+            fi
+          fi
           python3 .github/scripts/build.py
           name="zotero-language-reader-$version.xpi"
           mkdir -p release-assets
@@ -118,6 +125,10 @@ jobs:
             echo "Release $RELEASE_TAG already exists; leaving it unchanged."
             exit 0
           fi
+          if [[ ! -s release-assets/release-notes.md ]]; then
+            echo "Missing version-specific release notes for $RELEASE_TAG" >&2
+            exit 1
+          fi
           if [[ "$CREATE_TAG" == "true" ]]; then
             # Create a lightweight tag at the exact checked-out and tested commit.
             # If a tag already exists we never move it, and verify its target.
@@ -132,4 +143,36 @@ jobs:
             fi
           fi
           gh release create "$RELEASE_TAG" "release-assets/$name" release-assets/SHA256SUMS.txt \
-            --verify-tag --title "Language Reader for Zotero $RELEASE_TAG" --generate-notes
+            --verify-tag --title "Language Reader for Zotero $RELEASE_TAG" --notes-file release-assets/release-notes.md
+
+  update_release_notes:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Update release notes v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RELEASE_MESSAGE: ${{ github.event.head_commit.message }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+      - name: Update existing release notes only
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ ! "$RELEASE_MESSAGE" =~ ^Update\ release\ notes\ (v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*))$ ]]; then
+            echo "Use an exact message: Update release notes vMAJOR.MINOR.PATCH" >&2
+            exit 1
+          fi
+          tag="${BASH_REMATCH[1]}"
+          notes=".github/release-notes/$tag.md"
+          test -s "$notes"
+          if [[ "$(gh release view "$tag" --json isDraft --jq '.isDraft')" != "false" ]]; then
+            echo "Refusing to edit a draft release." >&2
+            exit 1
+          fi
+          gh release edit "$tag" --notes-file "$notes"

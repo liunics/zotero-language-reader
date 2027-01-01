@@ -67,7 +67,7 @@ python3 .github/scripts/build.py
 
 ## 自动发布
 
-GitHub Actions 会在 `main` 分支更新时执行测试并打包 XPI。发布新版本时，更新 `manifest.json`，提交修改并推送对应的 `vMAJOR.MINOR.PATCH` 标签。也可以将提交消息精确设置为 `Release vMAJOR.MINOR.PATCH` 并推送到 `main`，工作流会在通过测试的提交上创建对应标签并发布；普通提交不会触发发布。工作流验证标签与清单版本一致，发布 XPI 和 SHA-256 校验文件；不会覆盖已有 Release。也可以手动运行工作流，选择已存在的版本标签。
+GitHub Actions 会在 `main` 分支更新时执行测试并打包 XPI。发布新版本时，更新 `manifest.json`，在 `.github/release-notes/vMAJOR.MINOR.PATCH.md` 中填写面向用户的改动说明，提交修改并推送对应的 `vMAJOR.MINOR.PATCH` 标签。也可以将提交消息精确设置为 `Release vMAJOR.MINOR.PATCH` 并推送到 `main`，工作流会在通过测试的提交上创建对应标签并发布；普通提交不会触发发布。Release 正文读取该版本的改动说明文件，而不是自动生成比较链接。如果要更正已发布版本的说明，可修改相应文件并以精确提交消息 `Update release notes vMAJOR.MINOR.PATCH` 推送到 `main`；该操作只修改正文，不移动标签或覆盖附件。工作流验证标签与清单版本一致，发布 XPI 和 SHA-256 校验文件；正常发布不会覆盖已有 Release。也可以手动运行工作流，选择已存在的版本标签。
 
 ## 兼容性与限制
 
